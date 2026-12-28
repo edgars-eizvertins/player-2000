@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Player2000.Demo;
+using Player2000.Music;
 using Player2000.ViewModels;
 using Player2000.Views;
 
@@ -65,10 +66,61 @@ public class MainWindowTests
         Assert.InRange(model.PositionSeconds, model.DurationSeconds * 0.45, model.DurationSeconds * 0.55 + 5);
     }
 
+    [AvaloniaFact]
+    public void Typing_in_the_search_box_never_controls_the_music()
+    {
+        var (window, model) = Open();
+        _ = model.PlayTrack(model.Tracks[0]);
+        window.FindControl<ListBox>("TrackList")!.ContainerFromIndex(0)!.Focus();
+        window.KeyPressQwerty(PhysicalKey.J, RawInputModifiers.None);
+        Assert.True(window.FindControl<TextBox>("SearchBox")!.IsFocused);
+
+        // These keys are pause, next, shuffle and play/pause everywhere else.
+        foreach (var key in new[] { PhysicalKey.C, PhysicalKey.B, PhysicalKey.S, PhysicalKey.Space })
+        {
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+        }
+
+        Refresh(model);
+        Assert.True(model.IsPlaying);
+        Assert.False(model.Shuffle);
+        Assert.Equal("demo:liked:0", model.CurrentTrackUri);
+    }
+
+    [AvaloniaFact]
+    public void Search_fills_the_window_and_enter_plays_the_first_result()
+    {
+        var (window, model) = Open();
+        window.FindControl<TextBox>("SearchBox")!.Focus();
+
+        window.KeyTextInput("tram");
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(model.Tracks.Count > 10, "The window should load pages until the list is full");
+
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Refresh(model);
+        Assert.Equal(model.Tracks[0].Uri, model.CurrentTrackUri);
+        SavePicture(window, "search-tracks");
+
+        model.SearchKind = SearchKind.Albums;
+        model.SearchText = "e";
+        Dispatcher.UIThread.RunJobs();
+        SavePicture(window, "search-albums");
+
+        model.OpenResult(model.Results[0]);
+        Dispatcher.UIThread.RunJobs();
+        SavePicture(window, "search-opened");
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(model.IsSearching);
+        Assert.Equal("Liked Songs", model.SelectedPlaylist?.Name);
+    }
+
     private (MainWindow Window, MainViewModel Model) Open(bool connected = true)
     {
         var demo = new DemoSpotify(clock, connected);
-        var model = new MainViewModel(demo, demo, demo, clock);
+        var model = new MainViewModel(demo, demo, demo, clock) { SearchDelay = TimeSpan.Zero };
         var window = new MainWindow { DataContext = model };
         window.Show();
         Dispatcher.UIThread.RunJobs();

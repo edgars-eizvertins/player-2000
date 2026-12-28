@@ -184,6 +184,72 @@
     <Setter Property="Foreground" Value="{StaticResource Phosphor}" />
   </Style>
 
+  <!-- Search box: a slim strip of the same glass as the display -->
+  <Style Selector="TextBox.search">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="11,0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CaretBrush" Value="{StaticResource Phosphor}" />
+    <Setter Property="SelectionBrush" Value="{StaticResource PhosphorSoft}" />
+    <Setter Property="PlaceholderForeground" Value="{StaticResource PhosphorSoft}" />
+  </Style>
+  <Style Selector="TextBox.search, TextBox.search:pointerover, TextBox.search:focus">
+    <Setter Property="Foreground" Value="{StaticResource Phosphor}" />
+    <Style Selector="^ /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{StaticResource Glass}" />
+      <Setter Property="BorderBrush" Value="{StaticResource CaseDark}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="^ /template/ TextBlock#PART_Placeholder">
+      <Setter Property="Foreground" Value="{StaticResource PhosphorSoft}" />
+    </Style>
+  </Style>
+  <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource PhosphorSoft}" />
+  </Style>
+
+  <!-- What to search for -->
+  <Style Selector="ListBox.tabs">
+    <Setter Property="Background" Value="{StaticResource ListHover}" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem">
+    <Setter Property="Height" Value="30" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource LabelSoft}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Label}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource ListBack}" />
+    <Setter Property="Foreground" Value="{StaticResource Phosphor}" />
+  </Style>
+  <Style Selector="Button.back">
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{StaticResource ListHover}" />
+    <Setter Property="Foreground" Value="{StaticResource Label}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
   <!-- Lists -->
   <Style Selector="Border.well">
     <Setter Property="Background" Value="{StaticResource ListBack}" />

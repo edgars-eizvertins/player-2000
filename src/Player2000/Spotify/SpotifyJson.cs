@@ -15,20 +15,26 @@ internal static class SpotifyJson
         return count > 0 && Text(page, "next") is not null ? offset + count : null;
     }
 
-    public static IEnumerable<Playlist> ReadPlaylists(JsonElement page)
-    {
-        foreach (var item in page.GetProperty("items").EnumerateArray())
-        {
-            if (item.ValueKind != JsonValueKind.Object || Text(item, "id") is not { } id)
-            {
-                continue;
-            }
+    public static IEnumerable<TrackSource> ReadPlaylists(JsonElement page) =>
+        from item in Objects(page)
+        let id = Text(item, "id")
+        where id is not null
+        select new TrackSource(SourceKind.Playlist, id, Text(item, "name") ?? "Untitled", $"spotify:playlist:{id}",
+            Child(item, "owner") is { } owner ? Text(owner, "display_name") ?? "" : "");
 
-            int? total = Child(item, "items", "tracks") is { } contents
-                && contents.TryGetProperty("total", out var value) ? value.GetInt32() : null;
-            yield return new Playlist(id, Text(item, "name") ?? "Untitled", $"spotify:playlist:{id}", total);
-        }
-    }
+    public static IEnumerable<TrackSource> ReadAlbums(JsonElement page) =>
+        from item in Objects(page)
+        let id = Text(item, "id")
+        where id is not null
+        select new TrackSource(
+            SourceKind.Album, id, Text(item, "name") ?? "Untitled", $"spotify:album:{id}", ReadArtistNames(item));
+
+    /// <summary>Spotify no longer lists an artist's top tracks, so an artist opens as a search for their tracks.</summary>
+    public static IEnumerable<TrackSource> ReadArtists(JsonElement page) =>
+        from item in Objects(page)
+        let name = Text(item, "name")
+        where name is not null
+        select new TrackSource(SourceKind.TrackSearch, $"artist:{name}", name);
 
     public static IReadOnlyList<Track> ReadTracks(JsonElement page, int offset)
     {
@@ -38,7 +44,9 @@ internal static class SpotifyJson
         {
             // Counted before any skip: Spotify's play request uses the position among all items.
             index++;
-            if (Child(entry, "item", "track") is not { } item
+            // Playlists wrap each track; albums and search results list the tracks directly.
+            var item = Child(entry, "item", "track") ?? entry;
+            if (item.ValueKind != JsonValueKind.Object
                 || Text(item, "uri") is not { } uri
                 || uri.StartsWith("spotify:local:", StringComparison.Ordinal))
             {
@@ -46,7 +54,7 @@ internal static class SpotifyJson
             }
 
             var duration = item.TryGetProperty("duration_ms", out var ms) ? ms.GetInt64() : 0;
-            tracks.Add(new Track(uri, Text(item, "name") ?? "Untitled", ReadArtists(item),
+            tracks.Add(new Track(uri, Text(item, "name") ?? "Untitled", ReadArtistNames(item),
                 TimeSpan.FromMilliseconds(duration), index));
         }
 
@@ -75,7 +83,11 @@ internal static class SpotifyJson
         }
     }
 
-    private static string ReadArtists(JsonElement item)
+    /// <summary>Spotify puts null in place of items it cannot show.</summary>
+    private static IEnumerable<JsonElement> Objects(JsonElement page) =>
+        page.GetProperty("items").EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object);
+
+    private static string ReadArtistNames(JsonElement item)
     {
         if (item.TryGetProperty("artists", out var artists) && artists.ValueKind == JsonValueKind.Array)
         {

@@ -1,7 +1,27 @@
 namespace Player2000.Music;
 
-/// <param name="ContextUri">Null for Liked Songs, which Spotify does not offer as a playable context.</param>
-public sealed record Playlist(string Id, string Name, string? ContextUri, int? TrackCount);
+public enum SourceKind
+{
+    LikedSongs,
+    Playlist,
+    Album,
+
+    /// <summary>The tracks a search finds; the ID is the search text.</summary>
+    TrackSearch,
+}
+
+/// <summary>Something that holds tracks and can be opened in the track list.</summary>
+/// <param name="ContextUri">Null when Spotify cannot play it as a whole, only track by track.</param>
+/// <param name="Detail">Who made it, to tell similar search results apart.</param>
+public sealed record TrackSource(SourceKind Kind, string Id, string Name, string? ContextUri = null, string Detail = "");
+
+public enum SearchKind
+{
+    Tracks,
+    Albums,
+    Artists,
+    Playlists,
+}
 
 /// <param name="Index">Position in the playlist as Spotify counts it, including items we do not show.</param>
 public sealed record Track(string Uri, string Title, string Artists, TimeSpan Duration, int Index)
@@ -15,6 +35,8 @@ public sealed record Track(string Uri, string Title, string Artists, TimeSpan Du
 
 /// <param name="NextOffset">Null when this was the last page.</param>
 public sealed record TrackPage(IReadOnlyList<Track> Tracks, int? NextOffset);
+
+public sealed record SourcePage(IReadOnlyList<TrackSource> Sources, int? NextOffset);
 
 public enum RepeatMode
 {

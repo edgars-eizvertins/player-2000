@@ -17,7 +17,7 @@ public sealed class SpotifyAppPlayer(MprisClient app, SpotifyApi api, Action<str
     public Task<PlayerStatus?> GetStatusAsync() => app.GetStatusAsync();
 
     public async Task PlayAsync(
-        Playlist playlist, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
+        TrackSource source, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
     {
         if (await app.GetStatusAsync() is null)
         {
@@ -29,7 +29,7 @@ public sealed class SpotifyAppPlayer(MprisClient app, SpotifyApi api, Action<str
         deviceId ??= await WaitForDeviceAsync(cancel);
         try
         {
-            await api.PlayAsync(deviceId, playlist, loaded, start, cancel);
+            await api.PlayAsync(deviceId, source, loaded, start, cancel);
         }
         catch (PlayerException)
         {

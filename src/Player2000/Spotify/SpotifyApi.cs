@@ -15,14 +15,19 @@ public sealed class SpotifyApi(HttpClient http, SpotifyAccount account) : IMusic
     public const int MaxTracksPerPlay = 100;
 
     private const int PageSize = 50;
+    private const int SearchPageSize = 10;
+
+    /// <summary>Spotify refuses to look further into search results than this.</summary>
+    private const int SearchDepth = 1000;
+
     private const string BaseUrl = "https://api.spotify.com/v1/";
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(5);
 
-    public static Playlist LikedSongs { get; } = new("liked", "Liked Songs", null, null);
+    public static TrackSource LikedSongs { get; } = new(SourceKind.LikedSongs, "liked", "Liked Songs");
 
-    public async Task<IReadOnlyList<Playlist>> GetPlaylistsAsync(CancellationToken cancel = default)
+    public async Task<IReadOnlyList<TrackSource>> GetPlaylistsAsync(CancellationToken cancel = default)
     {
-        var playlists = new List<Playlist> { LikedSongs };
+        var playlists = new List<TrackSource> { LikedSongs };
         for (int? offset = 0; offset is not null;)
         {
             var page = await GetAsync($"me/playlists?limit={PageSize}&offset={offset}", cancel);
@@ -33,24 +38,59 @@ public sealed class SpotifyApi(HttpClient http, SpotifyAccount account) : IMusic
         return playlists;
     }
 
-    public async Task<TrackPage> GetTracksAsync(Playlist playlist, int offset, CancellationToken cancel = default)
+    public async Task<TrackPage> GetTracksAsync(TrackSource source, int offset, CancellationToken cancel = default)
     {
-        var source = playlist == LikedSongs ? "me/tracks" : $"playlists/{playlist.Id}/items";
-        var page = await GetAsync($"{source}?limit={PageSize}&offset={offset}", cancel);
+        if (source.Kind == SourceKind.TrackSearch)
+        {
+            var (found, next) = await SearchPageAsync("track", source.Id, offset, cancel);
+            return new TrackPage(SpotifyJson.ReadTracks(found, offset), next);
+        }
+
+        var path = source.Kind switch
+        {
+            SourceKind.LikedSongs => "me/tracks",
+            SourceKind.Album => $"albums/{source.Id}/tracks",
+            _ => $"playlists/{source.Id}/items",
+        };
+        var page = await GetAsync($"{path}?limit={PageSize}&offset={offset}", cancel);
         return new TrackPage(SpotifyJson.ReadTracks(page, offset), SpotifyJson.NextOffset(page, offset));
+    }
+
+    public async Task<SourcePage> SearchAsync(
+        SearchKind kind, string text, int offset, CancellationToken cancel = default)
+    {
+        var (type, read) = kind switch
+        {
+            SearchKind.Albums => ("album", (Func<JsonElement, IEnumerable<TrackSource>>)SpotifyJson.ReadAlbums),
+            SearchKind.Artists => ("artist", SpotifyJson.ReadArtists),
+            SearchKind.Playlists => ("playlist", SpotifyJson.ReadPlaylists),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+        var (page, next) = await SearchPageAsync(type, text, offset, cancel);
+        return new SourcePage([.. read(page)], next);
     }
 
     public async Task<IReadOnlyList<SpotifyDevice>> GetDevicesAsync(CancellationToken cancel = default) =>
         SpotifyJson.ReadDevices(await GetAsync("me/player/devices", cancel));
 
     public async Task PlayAsync(
-        string deviceId, Playlist playlist, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
+        string deviceId, TrackSource source, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
     {
-        object body = playlist.ContextUri is { } context
+        object body = source.ContextUri is { } context
             ? new { context_uri = context, offset = new { position = start.Index } }
             : new { uris = loaded.Where(t => t.Index >= start.Index).Take(MaxTracksPerPlay).Select(t => t.Uri) };
         using var response = await SendAsync(
             HttpMethod.Put, $"me/player/play?device_id={Uri.EscapeDataString(deviceId)}", body, cancel);
+    }
+
+    private async Task<(JsonElement Page, int? NextOffset)> SearchPageAsync(
+        string type, string text, int offset, CancellationToken cancel)
+    {
+        var answer = await GetAsync(
+            $"search?type={type}&limit={SearchPageSize}&offset={offset}&q={Uri.EscapeDataString(text)}", cancel);
+        var page = answer.GetProperty(type + "s");
+        var next = SpotifyJson.NextOffset(page, offset);
+        return (page, next + SearchPageSize <= SearchDepth ? next : null);
     }
 
     private async Task<JsonElement> GetAsync(string path, CancellationToken cancel)

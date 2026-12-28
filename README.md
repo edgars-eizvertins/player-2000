@@ -28,6 +28,10 @@ Add `-- --demo` to look around with invented music, without Spotify.
 | Z, X, C, B | Previous, play, pause, next |
 | S, R | Shuffle, repeat |
 | Enter | Play the selected track |
+| J or Ctrl+F | Search |
+
+In the search box, Enter plays the first track (or opens the first album, artist or playlist), Down
+moves into the results and Esc ends the search.
 
 ## Test
 
@@ -39,6 +43,6 @@ Tests need neither Spotify nor a screen. They leave pictures of the window in `a
 
 ## Next
 
-- Search, and editing playlists
+- Editing playlists
 - Smaller memory use (now about 250 MB)
 - Media keys, tray icon, compact mode, Windows

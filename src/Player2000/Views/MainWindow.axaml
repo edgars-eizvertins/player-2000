@@ -110,47 +110,87 @@
           </Grid>
         </StackPanel>
 
-        <!-- Playlists and tracks -->
-        <Grid Grid.Row="3" Margin="12,0" ColumnDefinitions="180,*" ColumnSpacing="8"
-              IsVisible="{Binding !NeedsConnection}">
-          <Border Classes="well">
+        <!-- Search, playlists and tracks -->
+        <Grid Grid.Row="3" Margin="12,0" RowDefinitions="Auto,*" RowSpacing="8" ColumnDefinitions="180,*"
+              ColumnSpacing="8" IsVisible="{Binding !NeedsConnection}">
+          <TextBox Name="SearchBox" Grid.ColumnSpan="2" Classes="search" Text="{Binding SearchText}" MaxLength="200"
+                   PlaceholderText="Search Spotify" ToolTip.Tip="Search (J or Ctrl+F)"
+                   AutomationProperties.Name="Search Spotify">
+            <TextBox.InnerRightContent>
+              <Button Classes="frame" Margin="0,0,6,0" IsVisible="{Binding IsSearching}" Focusable="False"
+                      Name="ClearSearchButton" ToolTip.Tip="Clear (Esc)" AutomationProperties.Name="Clear search">
+                <Path Data="M0,0 L8,8 M8,0 L0,8" />
+              </Button>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <Border Grid.Row="1" Classes="well">
             <ListBox Name="PlaylistList" Classes="rows" ItemsSource="{Binding Playlists}"
                      SelectedItem="{Binding SelectedPlaylist}" AutomationProperties.Name="Playlists">
               <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="m:Playlist">
+                <DataTemplate x:DataType="m:TrackSource">
                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                              ToolTip.Tip="{Binding Name}" />
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
           </Border>
-          <Border Grid.Column="1" Classes="well">
-            <Panel>
-              <ListBox Name="TrackList" Classes="rows" ItemsSource="{Binding Tracks}"
-                       AutomationProperties.Name="Tracks">
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="m:Track">
-                    <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Number}" TextAlignment="Right" Opacity="0.65"
-                                 FontFeatures="tnum" />
-                      <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis">
-                        <TextBlock.Foreground>
-                          <MultiBinding Converter="{x:Static v:Converters.TrackBrush}">
-                            <Binding Path="Uri" />
-                            <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).CurrentTrackUri" />
-                            <Binding Path="$parent[ListBoxItem].Foreground" />
-                          </MultiBinding>
-                        </TextBlock.Foreground>
-                      </TextBlock>
-                      <TextBlock Grid.Column="2" Text="{Binding DisplayDuration}" Opacity="0.65"
-                                 FontFeatures="tnum" />
-                    </Grid>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-              <TextBlock Text="{Binding TrackListNote}" Foreground="{StaticResource LabelSoft}"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
-            </Panel>
+          <Border Grid.Row="1" Grid.Column="1" Classes="well">
+            <DockPanel>
+              <ListBox Name="KindTabs" DockPanel.Dock="Top" Classes="tabs" ItemsSource="{Binding SearchKinds}"
+                       SelectedItem="{Binding SearchKind}" IsVisible="{Binding ShowsKinds}"
+                       AutomationProperties.Name="What to search for" />
+              <Button DockPanel.Dock="Top" Classes="back" Command="{Binding BackToResultsCommand}"
+                      IsVisible="{Binding OpenedResult, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      ToolTip.Tip="Back to the results (Esc)">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Data="M6,0 L0,5 L6,10" Stroke="{StaticResource Label}" StrokeThickness="1.5"
+                        VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding OpenedResult.Name, FallbackValue=''}" />
+                </StackPanel>
+              </Button>
+              <Panel>
+                <ListBox Name="TrackList" Classes="rows" ItemsSource="{Binding Tracks}"
+                         IsVisible="{Binding !ShowsResults}" AutomationProperties.Name="Tracks">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:Track">
+                      <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Number}" TextAlignment="Right" Opacity="0.65"
+                                   FontFeatures="tnum" />
+                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis">
+                          <TextBlock.Foreground>
+                            <MultiBinding Converter="{x:Static v:Converters.TrackBrush}">
+                              <Binding Path="Uri" />
+                              <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).CurrentTrackUri" />
+                              <Binding Path="$parent[ListBoxItem].Foreground" />
+                            </MultiBinding>
+                          </TextBlock.Foreground>
+                        </TextBlock>
+                        <TextBlock Grid.Column="2" Text="{Binding DisplayDuration}" Opacity="0.65"
+                                   FontFeatures="tnum" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <ListBox Name="ResultList" Classes="rows" ItemsSource="{Binding Results}"
+                         IsVisible="{Binding ShowsResults}" AutomationProperties.Name="Search results">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:TrackSource">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding Detail}" Opacity="0.65" MaxWidth="170"
+                                   TextTrimming="CharacterEllipsis" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                  <TextBlock Text="{Binding ListNote}" Foreground="{StaticResource LabelSoft}" MaxWidth="320"
+                             TextWrapping="Wrap" TextAlignment="Center" IsHitTestVisible="False" />
+                  <Button Classes="key" Width="110" HorizontalAlignment="Center" Content="Try again"
+                          Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />
+                </StackPanel>
+              </Panel>
+            </DockPanel>
           </Border>
         </Grid>
 

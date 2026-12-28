@@ -9,6 +9,7 @@ Avalonia 12 desktop player on .NET 10. It controls the official Spotify app and 
 - `Spotify/`: login (PKCE, no client secret) and the Web API. `SpotifyJson` does all parsing
 - `Playback/`: `MprisClient` controls the Spotify app over D-Bus; `SpotifyAppPlayer` adds the Web API
   call that chooses what to play
+- `TrackSource` is anything that holds tracks: a playlist, Liked Songs, an album or a track search
 - `Demo/DemoSpotify.cs`: invented music for `--demo` and the tests
 - `ViewModels/MainViewModel.cs`: all behaviour. `Views/Skin.axaml`: all colours and control looks
 
@@ -28,4 +29,6 @@ Avalonia 12 desktop player on .NET 10. It controls the official Spotify app and 
 - Spotify renamed `tracks` to `items` in February 2026 and restored some fields in December. Accept both.
 - `offset.position` counts every playlist item, also local files and removed tracks that are not shown.
 - Liked Songs has no playable context, so its tracks are sent as a list of at most 100.
-- Search returns at most 10 results per page.
+- Search returns at most 10 results per page and 1000 in all, so the window loads pages until it is full.
+- Spotify removed an artist's top tracks. An artist opens as a track search with `artist:Name`.
+- The window handles keys before its controls do. New shortcuts must stay off while the search box has focus.

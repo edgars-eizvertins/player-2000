@@ -9,9 +9,12 @@ public interface IAccount
 
 public interface IMusicLibrary
 {
-    Task<IReadOnlyList<Playlist>> GetPlaylistsAsync(CancellationToken cancel = default);
+    Task<IReadOnlyList<TrackSource>> GetPlaylistsAsync(CancellationToken cancel = default);
 
-    Task<TrackPage> GetTracksAsync(Playlist playlist, int offset, CancellationToken cancel = default);
+    Task<TrackPage> GetTracksAsync(TrackSource source, int offset, CancellationToken cancel = default);
+
+    /// <summary>Finds albums, artists or playlists. For tracks, open a <see cref="SourceKind.TrackSearch"/>.</summary>
+    Task<SourcePage> SearchAsync(SearchKind kind, string text, int offset, CancellationToken cancel = default);
 }
 
 public interface IPlayer
@@ -19,9 +22,9 @@ public interface IPlayer
     /// <returns>Null when the Spotify app is not running.</returns>
     Task<PlayerStatus?> GetStatusAsync();
 
-    /// <summary>Plays <paramref name="start"/> and carries on through the playlist.</summary>
-    /// <param name="loaded">The tracks loaded so far, in playlist order.</param>
-    Task PlayAsync(Playlist playlist, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default);
+    /// <summary>Plays <paramref name="start"/> and carries on through the source.</summary>
+    /// <param name="loaded">The tracks loaded so far, in their order.</param>
+    Task PlayAsync(TrackSource source, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default);
 
     Task PlayAsync();
 

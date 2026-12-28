@@ -9,6 +9,7 @@ namespace Player2000.Demo;
 public sealed class DemoSpotify(TimeProvider clock, bool connected = true) : IAccount, IMusicLibrary, IPlayer
 {
     private const int PageSize = 50;
+    private const int SearchPageSize = 10;
 
     private static readonly string[] Artists =
         ["Night Tram", "The Dial-Ups", "Paper Comet", "Вечерний Эфир", "Zaļā Gaisma", "Modem & Moss"];
@@ -30,16 +31,21 @@ public sealed class DemoSpotify(TimeProvider clock, bool connected = true) : IAc
     private bool shuffle;
     private RepeatMode repeat;
 
-    private static List<Playlist> Playlists { get; } =
+    private static readonly string[] Albums = ["Dial Tone", "Glass and Aqua", "Offline", "Pēdējais tramvajs", "Side B"];
+
+    private static readonly (TrackSource Source, int TrackCount)[] Playlists =
     [
-        new("liked", "Liked Songs", null, 134),
-        new("evening", "Evening Commute", "demo:evening", 42),
-        new("run", "Long Run", "demo:run", 88),
-        new("winter", "Tumšie vakari", "demo:winter", 23),
-        new("work", "Для работы", "demo:work", 61),
-        new("y2k", "Summer 2000", "demo:y2k", 12),
-        new("empty", "New playlist", "demo:empty", 0),
+        (new(SourceKind.LikedSongs, "liked", "Liked Songs"), 134),
+        (MakePlaylist("evening", "Evening Commute"), 42),
+        (MakePlaylist("run", "Long Run"), 88),
+        (MakePlaylist("winter", "Tumšie vakari"), 23),
+        (MakePlaylist("work", "Для работы"), 61),
+        (MakePlaylist("y2k", "Summer 2000"), 12),
+        (MakePlaylist("empty", "New playlist"), 0),
     ];
+
+    private static readonly List<Track> Catalogue =
+        [.. Enumerable.Range(0, 134).Select(i => MakeTrack("catalogue", i))];
 
     public Task<bool> IsConnectedAsync(CancellationToken cancel = default) => Task.FromResult(connected);
 
@@ -49,15 +55,35 @@ public sealed class DemoSpotify(TimeProvider clock, bool connected = true) : IAc
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<Playlist>> GetPlaylistsAsync(CancellationToken cancel = default) =>
-        Task.FromResult<IReadOnlyList<Playlist>>(Playlists);
+    public Task<IReadOnlyList<TrackSource>> GetPlaylistsAsync(CancellationToken cancel = default) =>
+        Task.FromResult<IReadOnlyList<TrackSource>>([.. Playlists.Select(p => p.Source)]);
 
-    public Task<TrackPage> GetTracksAsync(Playlist playlist, int offset, CancellationToken cancel = default)
+    public Task<TrackPage> GetTracksAsync(TrackSource source, int offset, CancellationToken cancel = default)
     {
-        var total = playlist.TrackCount ?? 0;
-        var end = Math.Min(offset + PageSize, total);
-        var tracks = Enumerable.Range(offset, end - offset).Select(i => MakeTrack(playlist, i)).ToList();
-        return Task.FromResult(new TrackPage(tracks, end < total ? end : null));
+        if (source.Kind == SourceKind.TrackSearch)
+        {
+            var text = source.Id.Replace("artist:", "");
+            var found = Catalogue.Where(t => Matches(t.DisplayName, text)).Select((t, i) => t with { Index = i });
+            var (tracks, next) = Page(found, offset, SearchPageSize);
+            return Task.FromResult(new TrackPage(tracks, next));
+        }
+
+        var total = source.Kind == SourceKind.Album ? 11 : Playlists.Single(p => p.Source == source).TrackCount;
+        var (items, more) = Page(Enumerable.Range(0, total).Select(i => MakeTrack(source.Id, i)), offset, PageSize);
+        return Task.FromResult(new TrackPage(items, more));
+    }
+
+    public Task<SourcePage> SearchAsync(SearchKind kind, string text, int offset, CancellationToken cancel = default)
+    {
+        var all = kind switch
+        {
+            SearchKind.Albums => Albums.Select((name, i) =>
+                new TrackSource(SourceKind.Album, $"album{i}", name, $"demo:album{i}", Artists[i % Artists.Length])),
+            SearchKind.Artists => Artists.Select(name => new TrackSource(SourceKind.TrackSearch, $"artist:{name}", name)),
+            _ => Playlists.Skip(1).Select(p => p.Source),
+        };
+        var (sources, next) = Page(all.Where(s => Matches($"{s.Name} {s.Detail}", text)), offset, SearchPageSize);
+        return Task.FromResult(new SourcePage(sources, next));
     }
 
     public Task<PlayerStatus?> GetStatusAsync()
@@ -74,7 +100,7 @@ public sealed class DemoSpotify(TimeProvider clock, bool connected = true) : IAc
     }
 
     public Task PlayAsync(
-        Playlist playlist, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
+        TrackSource source, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
     {
         queue = [.. loaded];
         current = queue.ToList().IndexOf(start);
@@ -121,10 +147,21 @@ public sealed class DemoSpotify(TimeProvider clock, bool connected = true) : IAc
 
     private TimeSpan Position => playing ? position + clock.GetElapsedTime(positionSetAt) : position;
 
-    private static Track MakeTrack(Playlist playlist, int index)
+    private static bool Matches(string name, string text) => name.Contains(text, StringComparison.OrdinalIgnoreCase);
+
+    private static (IReadOnlyList<T> Items, int? NextOffset) Page<T>(IEnumerable<T> all, int offset, int size)
     {
-        var seed = index * 7 + playlist.Id.Length;
-        return new Track($"demo:{playlist.Id}:{index}", Titles[seed % Titles.Length], Artists[seed % Artists.Length],
+        var items = all.Skip(offset).Take(size + 1).ToList();
+        return items.Count > size ? (items[..size], offset + size) : (items, null);
+    }
+
+    private static TrackSource MakePlaylist(string id, string name) =>
+        new(SourceKind.Playlist, id, name, $"demo:{id}", "Demo user");
+
+    private static Track MakeTrack(string source, int index)
+    {
+        var seed = index * 7 + source.Length;
+        return new Track($"demo:{source}:{index}", Titles[seed % Titles.Length], Artists[seed % Artists.Length],
             TimeSpan.FromSeconds(150 + seed * 37 % 200), index);
     }
 

@@ -80,7 +80,7 @@ public class SpotifyTests
     public async Task Playlist_plays_as_a_whole_from_the_chosen_position()
     {
         var (api, http) = CreateApi((HttpStatusCode.OK, Token1), (HttpStatusCode.NoContent, ""));
-        var playlist = new Playlist("p1", "Test", "spotify:playlist:p1", 3);
+        var playlist = new TrackSource(SourceKind.Playlist, "p1", "Test", "spotify:playlist:p1");
         Track[] tracks = [MakeTrack(0), MakeTrack(2)];
 
         await api.PlayAsync("device 1", playlist, tracks, tracks[1], Cancel);
@@ -130,10 +130,48 @@ public class SpotifyTests
     [InlineData("tracks")]
     public void Playlists_are_read_with_old_and_new_field_names(string name)
     {
-        var page = Parse($$$$"""{"next":null,"items":[null,{"id":"p","name":"Mine","{{{{name}}}}":{"total":7}}]}""");
+        var page = Parse($$$$"""{"next":null,"items":[null,{"id":"p","name":"Mine","{{{{name}}}}":{"total":7},"owner":{"display_name":"Me"}}]}""");
 
-        Assert.Equal([new Playlist("p", "Mine", "spotify:playlist:p", 7)], SpotifyJson.ReadPlaylists(page));
+        Assert.Equal([new TrackSource(SourceKind.Playlist, "p", "Mine", "spotify:playlist:p", "Me")], SpotifyJson.ReadPlaylists(page));
         Assert.Null(SpotifyJson.NextOffset(page, 0));
+    }
+
+    [Fact]
+    public async Task Track_search_reads_plain_tracks_and_the_text_is_escaped()
+    {
+        var (api, http) = CreateApi((HttpStatusCode.OK, Token1), (HttpStatusCode.OK, """
+            {"tracks":{"next":"more","items":[
+              {"uri":"spotify:track:a","name":"One","duration_ms":61000,"track":true,"artists":[{"name":"X"}]}, null
+            ]}}
+            """));
+
+        var page = await api.GetTracksAsync(new TrackSource(SourceKind.TrackSearch, "a&b ž", "a&b ž"), 20, Cancel);
+
+        Assert.EndsWith("search?type=track&limit=10&offset=20&q=a%26b%20%C5%BE", new Uri(http.Requests[1].Url).AbsoluteUri);
+        Assert.Equal("X - One", Assert.Single(page.Tracks).DisplayName);
+        Assert.Equal(22, page.NextOffset);
+    }
+
+    [Fact]
+    public async Task Search_stops_where_spotify_stops()
+    {
+        var full = string.Join(',', Enumerable.Repeat("null", 10));
+        var (api, _) = CreateApi((HttpStatusCode.OK, Token1),
+            (HttpStatusCode.OK, $$$"""{"albums":{"next":"more","items":[{{{full}}}]}}"""),
+            (HttpStatusCode.OK, $$$"""{"albums":{"next":"more","items":[{{{full}}}]}}"""));
+
+        Assert.Equal(990, (await api.SearchAsync(SearchKind.Albums, "x", 980, Cancel)).NextOffset);
+        Assert.Null((await api.SearchAsync(SearchKind.Albums, "x", 990, Cancel)).NextOffset);
+    }
+
+    [Fact]
+    public void Albums_and_artists_open_as_track_sources()
+    {
+        var albums = Parse("""{"items":[null,{"id":"a1","name":"Tone","artists":[{"name":"X"}]}]}""");
+        var artists = Parse("""{"items":[{"id":"x1","name":"Some One"}]}""");
+
+        Assert.Equal([new TrackSource(SourceKind.Album, "a1", "Tone", "spotify:album:a1", "X")], SpotifyJson.ReadAlbums(albums));
+        Assert.Equal([new TrackSource(SourceKind.TrackSearch, "artist:Some One", "Some One")], SpotifyJson.ReadArtists(artists));
     }
 
     [Fact]

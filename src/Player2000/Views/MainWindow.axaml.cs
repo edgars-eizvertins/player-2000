@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         ResizeGrip.PointerPressed += (_, e) => BeginResizeDrag(WindowEdge.SouthEast, e);
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         CloseButton.Click += (_, _) => Close();
+        ClearSearchButton.Click += (_, _) => ViewModel.SearchText = "";
 
         PositionSlider.AddHandler(PointerPressedEvent, (_, _) => ViewModel.IsSeeking = true, RoutingStrategies.Tunnel);
         PositionSlider.AddHandler(PointerReleasedEvent, (_, _) => CommitSeek(), RoutingStrategies.Bubble, true);
@@ -43,7 +44,15 @@ public sealed partial class MainWindow : Window
                 ViewModel.PlayTrackCommand.Execute(track);
             }
         };
-        TrackList.AddHandler(ScrollViewer.ScrollChangedEvent, OnTrackListScrolled);
+        ResultList.Tapped += (_, e) =>
+        {
+            if ((e.Source as Control)?.DataContext is TrackSource result)
+            {
+                ViewModel.OpenResult(result);
+            }
+        };
+        TrackList.AddHandler(ScrollViewer.ScrollChangedEvent, OnListScrolled);
+        ResultList.AddHandler(ScrollViewer.ScrollChangedEvent, OnListScrolled);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
@@ -80,23 +89,48 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnTrackListScrolled(object? sender, ScrollChangedEventArgs e)
+    private void OnListScrolled(object? sender, ScrollChangedEventArgs e)
     {
         if (e.Source is ScrollViewer scroll
             && scroll.Offset.Y + scroll.Viewport.Height > scroll.Extent.Height - LoadMoreDistance)
         {
-            _ = ViewModel.LoadMoreTracksAsync();
+            _ = ViewModel.LoadMoreAsync();
         }
     }
 
-    /// <summary>The bottom-row keys people remember, plus Space and Enter.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers != KeyModifiers.None)
+        if (e is { Key: Key.F, KeyModifiers: KeyModifiers.Control })
         {
-            return;
+            e.Handled = FocusSearch();
         }
+        else if (e.KeyModifiers == KeyModifiers.None)
+        {
+            // While typing, letters and Space are text and must never control the music.
+            e.Handled = SearchBox.IsKeyboardFocusWithin ? HandleSearchKey(e.Key) : HandlePlayerKey(e);
+        }
+    }
 
+    private bool HandleSearchKey(Key key)
+    {
+        switch (key)
+        {
+            case Key.Enter:
+                _ = ViewModel.UseFirstResultAsync();
+                return true;
+            case Key.Escape:
+                ViewModel.SearchText = "";
+                return FocusList(TrackList);
+            case Key.Down:
+                return FocusList(ViewModel.ShowsResults ? ResultList : TrackList);
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>The bottom-row keys people remember, plus J to jump to the search as in the old days.</summary>
+    private bool HandlePlayerKey(KeyEventArgs e)
+    {
         var command = e.PhysicalKey switch
         {
             PhysicalKey.Z => ViewModel.PreviousCommand,
@@ -111,12 +145,43 @@ public sealed partial class MainWindow : Window
         if (command is not null)
         {
             command.Execute(null);
-            e.Handled = true;
+            return true;
         }
-        else if (e.Key == Key.Enter && TrackList.IsKeyboardFocusWithin && TrackList.SelectedItem is Track track)
+
+        switch (e.Key)
         {
-            ViewModel.PlayTrackCommand.Execute(track);
-            e.Handled = true;
+            case Key.Enter when TrackList.IsKeyboardFocusWithin && TrackList.SelectedItem is Track track:
+                ViewModel.PlayTrackCommand.Execute(track);
+                return true;
+            case Key.Enter when ResultList.IsKeyboardFocusWithin && ResultList.SelectedItem is TrackSource result:
+                ViewModel.OpenResult(result);
+                return true;
+            case Key.Escape when ViewModel.OpenedResult is not null:
+                ViewModel.BackToResultsCommand.Execute(null);
+                return true;
+            case Key.Escape when ViewModel.IsSearching:
+                ViewModel.SearchText = "";
+                return true;
+            default:
+                return e.PhysicalKey == PhysicalKey.J && FocusSearch();
         }
+    }
+
+    private bool FocusSearch()
+    {
+        SearchBox.SelectAll();
+        return SearchBox.Focus();
+    }
+
+    private static bool FocusList(ListBox list)
+    {
+        if (list.ItemCount > 0)
+        {
+            list.SelectedIndex = Math.Max(0, list.SelectedIndex);
+            list.ScrollIntoView(list.SelectedIndex);
+            list.ContainerFromIndex(list.SelectedIndex)?.Focus();
+        }
+
+        return true;
     }
 }
