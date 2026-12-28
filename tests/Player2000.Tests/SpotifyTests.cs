@@ -77,7 +77,7 @@ public class SpotifyTests
     }
 
     [Fact]
-    public async Task Playlist_plays_as_a_whole_from_the_chosen_position()
+    public async Task Playlist_plays_as_a_whole_from_the_chosen_track()
     {
         var (api, http) = CreateApi((HttpStatusCode.OK, Token1), (HttpStatusCode.NoContent, ""));
         var playlist = new TrackSource(SourceKind.Playlist, "p1", "Test", "spotify:playlist:p1");
@@ -87,7 +87,7 @@ public class SpotifyTests
 
         Assert.Equal("PUT", http.Requests[1].Method);
         Assert.EndsWith("me/player/play?device_id=device%201", new Uri(http.Requests[1].Url).AbsoluteUri);
-        Assert.Equal("""{"context_uri":"spotify:playlist:p1","offset":{"position":2}}""", http.Requests[1].Body);
+        Assert.Equal("""{"context_uri":"spotify:playlist:p1","offset":{"uri":"spotify:track:t2"}}""", http.Requests[1].Body);
     }
 
     [Fact]

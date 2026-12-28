@@ -27,7 +27,8 @@ Avalonia 12 desktop player on .NET 10. It controls the official Spotify app and 
 ## Traps
 
 - Spotify renamed `tracks` to `items` in February 2026 and restored some fields in December. Accept both.
-- `offset.position` counts every playlist item, also local files and removed tracks that are not shown.
+- With shuffle on, Spotify may start a different track than asked. `SpotifyAppPlayer` turns shuffle off,
+  starts the track by its URI (not its position), checks that it plays, and turns shuffle on again.
 - Liked Songs has no playable context, so its tracks are sent as a list of at most 100.
 - Search returns at most 10 results per page and 1000 in all, so the window loads pages until it is full.
 - Spotify removed an artist's top tracks. An artist opens as a track search with `artist:Name`.

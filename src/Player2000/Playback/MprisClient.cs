@@ -3,8 +3,22 @@ using Tmds.DBus.Protocol;
 
 namespace Player2000.Playback;
 
-/// <summary>Controls the Spotify app on this computer through MPRIS, the Linux media player interface.</summary>
-public sealed class MprisClient(DBusConnection connection, string service = MprisClient.SpotifyService)
+/// <summary>The running Spotify app on this computer.</summary>
+public interface ISpotifyApp
+{
+    /// <returns>Null when the Spotify app is not running.</returns>
+    Task<PlayerStatus?> GetStatusAsync();
+
+    /// <param name="command">Play, Pause, Next or Previous.</param>
+    Task CallAsync(string command);
+
+    Task SeekAsync(string trackUri, TimeSpan position);
+
+    Task SetAsync(string property, VariantValue value);
+}
+
+/// <summary>Controls the Spotify app through MPRIS, the Linux media player interface.</summary>
+public sealed class MprisClient(DBusConnection connection, string service = MprisClient.SpotifyService) : ISpotifyApp
 {
     public const string SpotifyService = "org.mpris.MediaPlayer2.spotify";
 
@@ -12,7 +26,6 @@ public sealed class MprisClient(DBusConnection connection, string service = Mpri
     private const string PlayerInterface = "org.mpris.MediaPlayer2.Player";
     private const string PropertiesInterface = "org.freedesktop.DBus.Properties";
 
-    /// <returns>Null when the Spotify app is not running.</returns>
     public async Task<PlayerStatus?> GetStatusAsync()
     {
         try
@@ -26,7 +39,6 @@ public sealed class MprisClient(DBusConnection connection, string service = Mpri
         }
     }
 
-    /// <param name="command">Play, Pause, Next or Previous.</param>
     public Task CallAsync(string command)
     {
         using var writer = connection.GetMessageWriter();

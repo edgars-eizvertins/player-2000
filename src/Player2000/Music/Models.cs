@@ -54,7 +54,12 @@ public sealed record PlayerStatus(
     TimeSpan Position,
     double Volume,
     bool Shuffle,
-    RepeatMode Repeat);
+    RepeatMode Repeat)
+{
+    /// <summary>Spotify may swap a track for another copy of the same recording, with its own address.</summary>
+    public bool IsOn(Track track) => TrackUri == track.Uri
+        || (Title == track.Title && (Duration - track.Duration).Duration() < TimeSpan.FromSeconds(2));
+}
 
 public static class TimeText
 {

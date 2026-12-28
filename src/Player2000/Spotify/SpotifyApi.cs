@@ -77,7 +77,7 @@ public sealed class SpotifyApi(HttpClient http, SpotifyAccount account) : IMusic
         string deviceId, TrackSource source, IReadOnlyList<Track> loaded, Track start, CancellationToken cancel = default)
     {
         object body = source.ContextUri is { } context
-            ? new { context_uri = context, offset = new { position = start.Index } }
+            ? new { context_uri = context, offset = new { uri = start.Uri } }
             : new { uris = loaded.Where(t => t.Index >= start.Index).Take(MaxTracksPerPlay).Select(t => t.Uri) };
         using var response = await SendAsync(
             HttpMethod.Put, $"me/player/play?device_id={Uri.EscapeDataString(deviceId)}", body, cancel);

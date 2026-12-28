@@ -42,7 +42,7 @@ internal static class SpotifyJson
         var index = offset - 1;
         foreach (var entry in page.GetProperty("items").EnumerateArray())
         {
-            // Counted before any skip: Spotify's play request uses the position among all items.
+            // Counted before any skip, so the numbers match those in the Spotify app.
             index++;
             // Playlists wrap each track; albums and search results list the tracks directly.
             var item = Child(entry, "item", "track") ?? entry;

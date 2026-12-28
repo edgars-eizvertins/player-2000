@@ -25,6 +25,7 @@ public sealed partial class MainViewModel(IAccount account, IMusicLibrary librar
     private CancellationTokenSource loading = new();
     private Task currentLoad = Task.CompletedTask;
     private int? nextOffset;
+    private CancellationTokenSource starting = new();
     private bool isLoading;
     private bool isApplyingStatus;
     private bool isRefreshing;
@@ -244,8 +245,13 @@ public sealed partial class MainViewModel(IAccount account, IMusicLibrary librar
             ShowMessage("Starting Spotify", TimeSpan.FromMinutes(1));
         }
 
-        await player.PlayAsync(source, [.. Tracks], track);
+        // The newest choice wins over one that is still starting.
+        starting.Cancel();
+        starting = new CancellationTokenSource();
+        var cancel = starting.Token;
         startedPlayback = true;
+        await player.PlayAsync(source, [.. Tracks], track, cancel);
+        cancel.ThrowIfCancellationRequested();
         Message = null;
         await RefreshStatusAsync();
     });
