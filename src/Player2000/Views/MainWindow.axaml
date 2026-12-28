@@ -1,0 +1,184 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Player2000.ViewModels"
+        xmlns:m="using:Player2000.Music"
+        xmlns:c="using:Player2000.Controls"
+        xmlns:v="using:Player2000.Views"
+        x:Class="Player2000.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding DisplayTitle}"
+        Width="620" Height="660" MinWidth="540" MinHeight="400"
+        WindowDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+  <Border CornerRadius="10" Background="{StaticResource CaseBrush}" ClipToBounds="True"
+          BorderBrush="{StaticResource CaseDark}" BorderThickness="1">
+    <Border CornerRadius="9" BorderBrush="{StaticResource CaseLight}" BorderThickness="1,1,0,0">
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <!-- Title bar -->
+        <Grid Name="TitleBar" ColumnDefinitions="*,Auto,*,Auto" Height="30" Margin="12,0,6,0" Background="Transparent">
+          <StackPanel Grid.Column="0" Classes="grip" Spacing="2" VerticalAlignment="Center">
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="PLAYER 2000" Margin="12,0" VerticalAlignment="Center"
+                     FontSize="12" FontWeight="Bold" LetterSpacing="2" Foreground="{StaticResource Label}" />
+          <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center" Margin="0,0,8,0">
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+            <Rectangle Height="1" Fill="{StaticResource CaseLight}" />
+          </StackPanel>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Name="MinimizeButton" Classes="frame" ToolTip.Tip="Minimize"
+                    AutomationProperties.Name="Minimize">
+              <Path Data="M0,8 H9" />
+            </Button>
+            <Button Name="CloseButton" Classes="frame" ToolTip.Tip="Close" AutomationProperties.Name="Close">
+              <Path Data="M0,0 L9,9 M9,0 L0,9" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- Display -->
+        <Border Grid.Row="1" Margin="12,2,12,0" Height="92" CornerRadius="7" Background="{StaticResource Glass}"
+                BorderBrush="{StaticResource CaseDark}" BorderThickness="2" Padding="16,0">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
+            <c:SegmentDisplay Text="{Binding DisplayTime}" Height="42" VerticalAlignment="Center"
+                              Lit="{StaticResource Phosphor}" Unlit="{StaticResource PhosphorOff}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8"
+                        TextElement.FontFamily="{StaticResource DisplayFont}">
+              <c:ScrollingText Text="{Binding DisplayTitle}" TextElement.FontSize="16"
+                               Foreground="{StaticResource Phosphor}" />
+              <Grid ColumnDefinitions="Auto,*,Auto" TextElement.FontSize="12">
+                <TextBlock Text="{Binding DisplayDuration}" Foreground="{StaticResource PhosphorSoft}" />
+                <Button Grid.Column="2" Classes="link" Content="Playing from Spotify"
+                        IsVisible="{Binding HasTrack}" Command="{Binding OpenInSpotifyCommand}"
+                        ToolTip.Tip="Show this track in Spotify" />
+              </Grid>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Controls -->
+        <StackPanel Grid.Row="2" Margin="12,8,12,12" Spacing="8">
+          <Slider Name="PositionSlider" Theme="{StaticResource Groove}" IsEnabled="{Binding HasTrack}"
+                  Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"
+                  SmallChange="5" LargeChange="15" AutomationProperties.Name="Position" />
+          <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button Classes="key" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Z)"
+                      AutomationProperties.Name="Previous">
+                <PathIcon Data="{StaticResource IconPrevious}" />
+              </Button>
+              <Button Classes="key" Width="64" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)"
+                      AutomationProperties.Name="Play or pause">
+                <Panel>
+                  <PathIcon Data="{StaticResource IconPlay}" IsVisible="{Binding !IsPlaying}" />
+                  <PathIcon Data="{StaticResource IconPause}" IsVisible="{Binding IsPlaying}" />
+                </Panel>
+              </Button>
+              <Button Classes="key" Command="{Binding NextCommand}" ToolTip.Tip="Next (B)"
+                      AutomationProperties.Name="Next">
+                <PathIcon Data="{StaticResource IconNext}" />
+              </Button>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+              <Button Classes="key" Classes.on="{Binding Shuffle}" Width="86" Command="{Binding ToggleShuffleCommand}"
+                      ToolTip.Tip="Shuffle (S)">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Ellipse Classes="lamp" VerticalAlignment="Center" />
+                  <TextBlock Text="Shuffle" />
+                </StackPanel>
+              </Button>
+              <Button Classes="key" Width="96" Command="{Binding CycleRepeatCommand}" ToolTip.Tip="Repeat (R)"
+                      Classes.on="{Binding Repeat, Converter={x:Static v:Converters.IsRepeating}}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Ellipse Classes="lamp" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Repeat, Converter={x:Static v:Converters.RepeatLabel}}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+            <Grid Grid.Column="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <PathIcon Data="{StaticResource IconVolume}" Width="16" Height="14"
+                        Foreground="{StaticResource LabelSoft}" />
+              <Slider Grid.Column="1" Theme="{StaticResource Groove}" Maximum="1" Value="{Binding Volume}"
+                      SmallChange="0.05" LargeChange="0.1" VerticalAlignment="Center"
+                      AutomationProperties.Name="Volume" />
+            </Grid>
+          </Grid>
+        </StackPanel>
+
+        <!-- Playlists and tracks -->
+        <Grid Grid.Row="3" Margin="12,0" ColumnDefinitions="180,*" ColumnSpacing="8"
+              IsVisible="{Binding !NeedsConnection}">
+          <Border Classes="well">
+            <ListBox Name="PlaylistList" Classes="rows" ItemsSource="{Binding Playlists}"
+                     SelectedItem="{Binding SelectedPlaylist}" AutomationProperties.Name="Playlists">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:Playlist">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                             ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <Border Grid.Column="1" Classes="well">
+            <Panel>
+              <ListBox Name="TrackList" Classes="rows" ItemsSource="{Binding Tracks}"
+                       AutomationProperties.Name="Tracks">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:Track">
+                    <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Number}" TextAlignment="Right" Opacity="0.65"
+                                 FontFeatures="tnum" />
+                      <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Foreground>
+                          <MultiBinding Converter="{x:Static v:Converters.TrackBrush}">
+                            <Binding Path="Uri" />
+                            <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).CurrentTrackUri" />
+                            <Binding Path="$parent[ListBoxItem].Foreground" />
+                          </MultiBinding>
+                        </TextBlock.Foreground>
+                      </TextBlock>
+                      <TextBlock Grid.Column="2" Text="{Binding DisplayDuration}" Opacity="0.65"
+                                 FontFeatures="tnum" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Text="{Binding TrackListNote}" Foreground="{StaticResource LabelSoft}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+            </Panel>
+          </Border>
+        </Grid>
+
+        <!-- First run -->
+        <Border Grid.Row="3" Margin="12,0" Classes="well" IsVisible="{Binding NeedsConnection}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="340">
+            <TextBlock Text="Connect your Spotify account" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{StaticResource Label}" TextAlignment="Center" />
+            <TextBlock Text="Your browser opens once for the login. Music plays through the Spotify app on this computer, and you need Premium."
+                       TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource LabelSoft}"
+                       LineHeight="20" />
+            <Panel HorizontalAlignment="Center">
+              <Button Classes="key" Width="190" FontSize="13" Content="Connect to Spotify"
+                      Command="{Binding ConnectCommand}" IsVisible="{Binding !ConnectCommand.IsRunning}" />
+              <Button Classes="key" Width="190" FontSize="13" Content="Cancel login"
+                      Command="{Binding ConnectCancelCommand}" IsVisible="{Binding ConnectCommand.IsRunning}" />
+            </Panel>
+          </StackPanel>
+        </Border>
+
+        <!-- Bottom edge with the resize corner -->
+        <Panel Grid.Row="4" Height="16">
+          <Border Name="ResizeGrip" Width="18" Height="16" HorizontalAlignment="Right" Background="Transparent"
+                  Cursor="BottomRightCorner">
+            <Path Data="M12,4 L4,12 M12,8 L8,12" Stroke="{StaticResource CaseLight}" StrokeThickness="1.5" />
+          </Border>
+        </Panel>
+      </Grid>
+    </Border>
+  </Border>
+</Window>

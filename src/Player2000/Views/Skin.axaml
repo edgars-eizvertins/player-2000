@@ -1,0 +1,215 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <!-- Casing: gunmetal, lit from above -->
+    <LinearGradientBrush x:Key="CaseBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#474A60" />
+      <GradientStop Offset="0.35" Color="#363849" />
+      <GradientStop Offset="1" Color="#2A2B39" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="CaseLight" Color="#6E728C" />
+    <SolidColorBrush x:Key="CaseDark" Color="#16171F" />
+    <SolidColorBrush x:Key="Label" Color="#E1E3EE" />
+    <SolidColorBrush x:Key="LabelSoft" Color="#A3A7BD" />
+
+    <!-- Display: green phosphor -->
+    <SolidColorBrush x:Key="Glass" Color="#0A110D" />
+    <SolidColorBrush x:Key="Phosphor" Color="#74F58A" />
+    <SolidColorBrush x:Key="PhosphorSoft" Color="#4FA864" />
+    <SolidColorBrush x:Key="PhosphorOff" Color="#13231A" />
+
+    <!-- Lists -->
+    <SolidColorBrush x:Key="ListBack" Color="#12131A" />
+    <SolidColorBrush x:Key="ListText" Color="#C6CADC" />
+    <SolidColorBrush x:Key="ListSelected" Color="#33408F" />
+    <SolidColorBrush x:Key="ListHover" Color="#20222E" />
+
+    <LinearGradientBrush x:Key="KeyBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#747891" />
+      <GradientStop Offset="0.5" Color="#565A71" />
+      <GradientStop Offset="0.51" Color="#4B4E63" />
+      <GradientStop Offset="1" Color="#3F4254" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="KeyDownBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#33364A" />
+      <GradientStop Offset="1" Color="#4A4D62" />
+    </LinearGradientBrush>
+
+    <FontFamily x:Key="DisplayFont">JetBrains Mono, Cascadia Mono, DejaVu Sans Mono, monospace</FontFamily>
+
+    <StreamGeometry x:Key="IconPrevious">M0,0 H3 V14 H0 Z M14,0 V14 L4,7 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M0,0 L13,7 L0,14 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPause">M0,0 H4 V14 H0 Z M8,0 H12 V14 H8 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconNext">M0,0 L10,7 L0,14 Z M11,0 H14 V14 H11 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconVolume">M0,4 H3 L8,0 V14 L3,10 H0 Z M10,4 Q13,7 10,10 L11,11.4 Q15.5,7 11,2.6 Z</StreamGeometry>
+
+    <ControlTheme x:Key="Groove" TargetType="Slider">
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel Background="Transparent">
+            <Border Height="8" CornerRadius="4" Background="{StaticResource CaseDark}"
+                    BorderBrush="{StaticResource CaseLight}" BorderThickness="0,0,0,1" />
+            <Track Name="PART_Track" Orientation="Horizontal"
+                   Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}">
+              <Track.DecreaseButton>
+                <RepeatButton Name="PART_DecreaseButton" Focusable="False"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                  <RepeatButton.Template>
+                    <ControlTemplate>
+                      <Panel Background="Transparent">
+                        <Border Name="Fill" Height="4" Margin="3,0,-8,0" CornerRadius="2"
+                                Background="{StaticResource PhosphorSoft}" />
+                      </Panel>
+                    </ControlTemplate>
+                  </RepeatButton.Template>
+                </RepeatButton>
+              </Track.DecreaseButton>
+              <Track.IncreaseButton>
+                <RepeatButton Name="PART_IncreaseButton" Focusable="False"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                  <RepeatButton.Template>
+                    <ControlTemplate>
+                      <Panel Background="Transparent" />
+                    </ControlTemplate>
+                  </RepeatButton.Template>
+                </RepeatButton>
+              </Track.IncreaseButton>
+              <Thumb Name="thumb" Width="28" Height="16">
+                <Thumb.Template>
+                  <ControlTemplate>
+                    <Border CornerRadius="4" Background="{StaticResource KeyBrush}"
+                            BorderBrush="{StaticResource CaseDark}" BorderThickness="1">
+                      <Rectangle Width="2" Height="8" Fill="{StaticResource Label}" />
+                    </Border>
+                  </ControlTemplate>
+                </Thumb.Template>
+              </Thumb>
+            </Track>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Thumb#thumb">
+        <Setter Property="Opacity" Value="0.8" />
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
+  <!-- Keys: the casing's own buttons -->
+  <Style Selector="Button.key, ToggleButton.key">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="MinWidth" Value="46" />
+    <Setter Property="Foreground" Value="{StaticResource Label}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Rim" CornerRadius="6" Background="{StaticResource CaseDark}" Padding="1">
+          <Border Name="Face" CornerRadius="5" Background="{StaticResource KeyBrush}"
+                  BorderBrush="#8D91AB" BorderThickness="0,1,0,0">
+            <ContentPresenter Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.key:pointerover /template/ Border#Face">
+    <Setter Property="BorderBrush" Value="#C2C6DC" />
+  </Style>
+  <Style Selector="Button.key:pressed /template/ Border#Face">
+    <Setter Property="Background" Value="{StaticResource KeyDownBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.key:focus-visible /template/ Border#Rim">
+    <Setter Property="Background" Value="{StaticResource Phosphor}" />
+  </Style>
+  <Style Selector="Button.key:disabled">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+  <Style Selector="Button.key PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource Label}" />
+  </Style>
+
+  <!-- A key with a small lamp for on and off -->
+  <Style Selector="Button.key Ellipse.lamp">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="Fill" Value="{StaticResource CaseDark}" />
+  </Style>
+  <Style Selector="Button.key.on Ellipse.lamp">
+    <Setter Property="Fill" Value="{StaticResource Phosphor}" />
+  </Style>
+
+  <!-- Window buttons -->
+  <Style Selector="Button.frame">
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.frame Path">
+    <Setter Property="Stroke" Value="{StaticResource Label}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+  </Style>
+
+  <!-- Text link on the display -->
+  <Style Selector="Button.link">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{StaticResource PhosphorSoft}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Background="Transparent"
+                          Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.link:pointerover, Button.link:focus-visible">
+    <Setter Property="Foreground" Value="{StaticResource Phosphor}" />
+  </Style>
+
+  <!-- Lists -->
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="{StaticResource ListBack}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CaseDark}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="ListBox.rows">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0,4" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem">
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Foreground" Value="{StaticResource ListText}" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource ListHover}" />
+    <Setter Property="Foreground" Value="{StaticResource Label}" />
+  </Style>
+  <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource ListSelected}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+</Styles>
